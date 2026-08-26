@@ -2,6 +2,9 @@ package com.enelrith.execonomy.user;
 
 import com.enelrith.execonomy.user.dto.CreateUserRequest;
 import com.enelrith.execonomy.user.dto.UserDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api/users")
+@Tag(name = "Users")
 public class UserController {
     private final UserService userService;
 
@@ -19,6 +23,11 @@ public class UserController {
         this.userService = userService;
     }
 
+    @Operation(description = "Creates a new user in the database")
+    @ApiResponse(responseCode = "201", description = "User created")
+    @ApiResponse(responseCode = "400", description = "Invalid content in the request body")
+    @ApiResponse(responseCode = "403", description = "Missing or invalid csrf token")
+    @ApiResponse(responseCode = "409", description = "Email is already in use by another user")
     @PostMapping
     public ResponseEntity<UserDto> createUser(@Valid @RequestBody CreateUserRequest request) {
         var userDto = userService.createUser(request);
