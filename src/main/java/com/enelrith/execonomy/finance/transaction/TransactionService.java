@@ -29,7 +29,7 @@ public class TransactionService {
 
     @Transactional
     public TransactionDto addTransaction(AddTransactionRequest request, Long bankAccountId, String userEmail) {
-        var bankAccount = bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)
+        var bankAccount = bankAccountRepository.findByIdAndUserEmailForUpdate(bankAccountId, userEmail)
                 .orElseThrow(() -> new NotFoundException("Bank account not found"));
 
         var transaction = TransactionMapper.toEntity(request, bankAccount);
@@ -57,10 +57,51 @@ public class TransactionService {
         return transactions.map(TransactionMapper::toTransactionDto);
     }
 
+    @Transactional
+    public TransactionDto updateTransaction(Long transactionId, AddTransactionRequest request, String userEmail) {
+        var transaction = transactionRepository.findByIdAndUserEmailForUpdate(transactionId, userEmail)
+                .orElseThrow(() -> new NotFoundException("Transaction not found"));
+        var bankAccount = transaction.getBankAccount();
+        var balanceWithoutOldTransaction = reverseBalanceChange(
+                bankAccount.getBalance(), transaction.getAmount(), transaction.getType());
+
+        transaction.setDescription(request.description());
+        transaction.setCounterparty(request.counterparty());
+        transaction.setAmount(request.amount());
+        transaction.setType(request.type());
+        transaction.setOccurredAt(request.occurredAt());
+        bankAccount.setBalance(getNewBalance(request.amount(), request.type(), balanceWithoutOldTransaction));
+
+        log.info("Updated transaction with id: {}", transactionId);
+
+        return TransactionMapper.toTransactionDto(transaction);
+    }
+
+    @Transactional
+    public void deleteTransaction(Long transactionId, String userEmail) {
+        var transaction = transactionRepository.findByIdAndUserEmailForUpdate(transactionId, userEmail)
+                .orElseThrow(() -> new NotFoundException("Transaction not found"));
+        var bankAccount = transaction.getBankAccount();
+
+        bankAccount.setBalance(reverseBalanceChange(
+                bankAccount.getBalance(), transaction.getAmount(), transaction.getType()));
+        transactionRepository.delete(transaction);
+
+        log.info("Deleted transaction with id: {}", transactionId);
+    }
+
     private BigDecimal getNewBalance(BigDecimal transactionAmount, TransactionType transactionType, BigDecimal balance) {
         return switch (transactionType) {
             case TransactionType.INCOME -> balance.add(transactionAmount);
             case TransactionType.EXPENSE -> balance.subtract(transactionAmount);
+        };
+    }
+
+    private BigDecimal reverseBalanceChange(BigDecimal balance, BigDecimal transactionAmount,
+                                            TransactionType transactionType) {
+        return switch (transactionType) {
+            case TransactionType.INCOME -> balance.subtract(transactionAmount);
+            case TransactionType.EXPENSE -> balance.add(transactionAmount);
         };
     }
 }

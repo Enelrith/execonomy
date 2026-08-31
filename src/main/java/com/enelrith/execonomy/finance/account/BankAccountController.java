@@ -2,6 +2,7 @@ package com.enelrith.execonomy.finance.account;
 
 import com.enelrith.execonomy.finance.account.dto.BankAccountDto;
 import com.enelrith.execonomy.finance.account.dto.CreateBankAccountRequest;
+import com.enelrith.execonomy.finance.account.dto.UpdateBankAccountRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,5 +46,22 @@ public class BankAccountController {
         var bankAccountDtos = bankAccountService.getAllBankAccounts(user.getUsername());
 
         return ResponseEntity.ok(bankAccountDtos);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<BankAccountDto> updateBankAccount(@PathVariable Long id,
+                                                            @Valid @RequestBody UpdateBankAccountRequest request,
+                                                            @AuthenticationPrincipal UserDetails user) {
+        var bankAccountDto = bankAccountService.updateBankAccount(id, request, user.getUsername());
+
+        return ResponseEntity.ok(bankAccountDto);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> archiveBankAccount(@PathVariable Long id,
+                                                   @AuthenticationPrincipal UserDetails user) {
+        bankAccountService.archiveBankAccount(id, user.getUsername());
+
+        return ResponseEntity.noContent().build();
     }
 }

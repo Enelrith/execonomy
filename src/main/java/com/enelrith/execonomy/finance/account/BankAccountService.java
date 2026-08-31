@@ -4,6 +4,7 @@ import com.enelrith.execonomy.common.exception.AlreadyExistsException;
 import com.enelrith.execonomy.common.exception.NotFoundException;
 import com.enelrith.execonomy.finance.account.dto.BankAccountDto;
 import com.enelrith.execonomy.finance.account.dto.CreateBankAccountRequest;
+import com.enelrith.execonomy.finance.account.dto.UpdateBankAccountRequest;
 import com.enelrith.execonomy.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.time.Instant;
 
 @Service
 @Transactional(readOnly = true)
@@ -41,10 +43,6 @@ public class BankAccountService {
     }
 
     public BankAccountDto getBankAccount(Long bankAccountId, String userEmail) {
-        if (!userRepository.existsByEmail(userEmail)) {
-            throw new NotFoundException("User not found");
-        }
-
         var bankAccount = bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)
                 .orElseThrow(() -> new NotFoundException("Bank account not found"));
 
@@ -52,11 +50,34 @@ public class BankAccountService {
     }
 
     public List<BankAccountDto> getAllBankAccounts(String userEmail) {
-        if (!userRepository.existsByEmail(userEmail)) {
-            throw new NotFoundException("User not found");
-        }
         var bankAccounts = bankAccountRepository.findAllByUser_EmailOrderByUpdatedAtDesc(userEmail);
 
         return bankAccounts.stream().map(BankAccountMapper::toBankAccountDto).toList();
+    }
+
+    @Transactional
+    public BankAccountDto updateBankAccount(Long bankAccountId, UpdateBankAccountRequest request, String userEmail) {
+        var bankAccount = bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)
+                .orElseThrow(() -> new NotFoundException("Bank account not found"));
+        if (bankAccountRepository.existsByNameIgnoreCaseAndUser_EmailAndIdNot(
+                request.name(), userEmail, bankAccountId)) {
+            throw new AlreadyExistsException("You already have an account with this name");
+        }
+
+        bankAccount.setName(request.name());
+
+        log.info("Updated bank account with id: {}", bankAccountId);
+
+        return BankAccountMapper.toBankAccountDto(bankAccount);
+    }
+
+    @Transactional
+    public void archiveBankAccount(Long bankAccountId, String userEmail) {
+        var bankAccount = bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)
+                .orElseThrow(() -> new NotFoundException("Bank account not found"));
+
+        bankAccount.setDeletedAt(Instant.now());
+
+        log.info("Archived bank account with id: {}", bankAccountId);
     }
 }

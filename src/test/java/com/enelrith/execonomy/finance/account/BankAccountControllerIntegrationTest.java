@@ -3,6 +3,7 @@ package com.enelrith.execonomy.finance.account;
 import com.enelrith.execonomy.TestcontainersConfiguration;
 import com.enelrith.execonomy.common.exception.NotFoundException;
 import com.enelrith.execonomy.finance.account.dto.CreateBankAccountRequest;
+import com.enelrith.execonomy.finance.account.dto.UpdateBankAccountRequest;
 import com.enelrith.execonomy.user.User;
 import com.enelrith.execonomy.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +24,9 @@ import java.math.BigDecimal;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -195,6 +198,62 @@ class BankAccountControllerIntegrationTest {
     void getAllBankAccounts_withUnauthenticatedUser_returnsUnauthorized() throws Exception {
         mockMvc.perform(get(BANK_ACCOUNTS_URI))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void updateBankAccount_withValidRequest_returnsOk() throws Exception {
+        var bankAccount = saveBankAccount();
+        var request = new UpdateBankAccountRequest("updated");
+
+        mockMvc.perform(put(getGetBankAccountUri(bankAccount.getId()))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(bankAccount.getId()))
+                .andExpect(jsonPath("$.name").value(request.name()));
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void updateBankAccount_withExistingName_returnsConflict() throws Exception {
+        var bankAccount = saveBankAccount();
+        var user = userRepository.findByEmail("test@email.com").orElseThrow();
+        bankAccountRepository.saveAndFlush(
+                new BankAccount("existing", new BigDecimal("0.00"), CurrencyCode.EUR, user)
+        );
+        var request = new UpdateBankAccountRequest(" Existing ");
+
+        mockMvc.perform(put(getGetBankAccountUri(bankAccount.getId()))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void archiveBankAccount_withExistingBankAccount_returnsNoContent() throws Exception {
+        var bankAccount = saveBankAccount();
+
+        mockMvc.perform(delete(getGetBankAccountUri(bankAccount.getId()))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get(getGetBankAccountUri(bankAccount.getId())))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "other.user@email.com")
+    void archiveBankAccount_withBankAccountThatBelongsToAnotherUser_returnsNotFound() throws Exception {
+        saveUser("other.user@email.com");
+        var bankAccount = saveBankAccount();
+
+        mockMvc.perform(delete(getGetBankAccountUri(bankAccount.getId()))
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
     }
 
     private CreateBankAccountRequest buildTestCreateBankAccountRequest() {

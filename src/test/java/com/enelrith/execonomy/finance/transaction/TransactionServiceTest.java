@@ -42,7 +42,7 @@ class TransactionServiceTest {
         var user = buildTestUser();
         var bankAccount = buildTestBankAccount(user);
 
-        when(bankAccountRepository.findByIdAndUser_Email(anyLong(), eq(user.getEmail())))
+        when(bankAccountRepository.findByIdAndUserEmailForUpdate(anyLong(), eq(user.getEmail())))
                 .thenReturn(Optional.of(bankAccount));
         when(transactionRepository.saveAndFlush(any(Transaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -63,7 +63,7 @@ class TransactionServiceTest {
         var user = buildTestUser();
         var bankAccount = buildTestBankAccount(user);
 
-        when(bankAccountRepository.findByIdAndUser_Email(anyLong(), eq(user.getEmail())))
+        when(bankAccountRepository.findByIdAndUserEmailForUpdate(anyLong(), eq(user.getEmail())))
                 .thenReturn(Optional.of(bankAccount));
         when(transactionRepository.saveAndFlush(any(Transaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -80,7 +80,7 @@ class TransactionServiceTest {
     void addTransaction_withMissingBankAccount_throwsNotFoundException() {
         var request = buildTestAddTransactionRequest();
 
-        when(bankAccountRepository.findByIdAndUser_Email(anyLong(), eq("test@email.com")))
+        when(bankAccountRepository.findByIdAndUserEmailForUpdate(anyLong(), eq("test@email.com")))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -130,6 +130,75 @@ class TransactionServiceTest {
         );
 
         verifyNoInteractions(transactionRepository);
+    }
+
+    @Test
+    void updateTransaction_withValidRequest_updatesTransactionAndBalance() {
+        var user = buildTestUser();
+        var bankAccount = new BankAccount("test", new BigDecimal("2000.20"), CurrencyCode.EUR, user);
+        var transaction = new Transaction(
+                "old", "old", new BigDecimal("1000.10"),
+                TransactionType.INCOME, Instant.parse("2026-01-01T10:00:00Z"), bankAccount
+        );
+        var request = new AddTransactionRequest(
+                "updated", "updated", new BigDecimal("200.20"),
+                TransactionType.EXPENSE, Instant.parse("2026-02-01T10:00:00Z")
+        );
+
+        when(transactionRepository.findByIdAndUserEmailForUpdate(1L, user.getEmail()))
+                .thenReturn(Optional.of(transaction));
+
+        var transactionDto = transactionService.updateTransaction(1L, request, user.getEmail());
+
+        assertNotNull(transactionDto);
+        assertEquals(request.description(), transaction.getDescription());
+        assertEquals(request.type(), transaction.getType());
+        assertEquals(new BigDecimal("799.90"), bankAccount.getBalance());
+    }
+
+    @Test
+    void updateTransaction_withMissingTransaction_throwsNotFoundException() {
+        var request = buildTestAddTransactionRequest();
+        var userEmail = "test@email.com";
+
+        when(transactionRepository.findByIdAndUserEmailForUpdate(1L, userEmail))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                NotFoundException.class,
+                () -> transactionService.updateTransaction(1L, request, userEmail)
+        );
+    }
+
+    @Test
+    void deleteTransaction_withExistingTransaction_updatesBalanceAndDeletesTransaction() {
+        var user = buildTestUser();
+        var bankAccount = new BankAccount("test", new BigDecimal("2000.20"), CurrencyCode.EUR, user);
+        var transaction = new Transaction(
+                "test", "test", new BigDecimal("1000.10"),
+                TransactionType.INCOME, Instant.now(), bankAccount
+        );
+
+        when(transactionRepository.findByIdAndUserEmailForUpdate(1L, user.getEmail()))
+                .thenReturn(Optional.of(transaction));
+
+        transactionService.deleteTransaction(1L, user.getEmail());
+
+        assertEquals(new BigDecimal("1000.10"), bankAccount.getBalance());
+        verify(transactionRepository).delete(transaction);
+    }
+
+    @Test
+    void deleteTransaction_withMissingTransaction_throwsNotFoundException() {
+        var userEmail = "test@email.com";
+
+        when(transactionRepository.findByIdAndUserEmailForUpdate(1L, userEmail))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                NotFoundException.class,
+                () -> transactionService.deleteTransaction(1L, userEmail)
+        );
     }
 
     private AddTransactionRequest buildTestAddTransactionRequest() {

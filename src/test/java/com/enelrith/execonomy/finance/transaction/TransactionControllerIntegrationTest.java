@@ -23,10 +23,14 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -37,6 +41,9 @@ class TransactionControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private TransactionService transactionService;
 
     @Autowired
     private TransactionRepository transactionRepository;
@@ -179,6 +186,63 @@ class TransactionControllerIntegrationTest {
     void getAllTransactions_withUnauthenticatedUser_returnsUnauthorized() throws Exception {
         mockMvc.perform(get(getAllTransactionsUri()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void updateTransaction_withValidRequest_returnsOkAndUpdatesBalance() throws Exception {
+        var existingTransaction = transactionService.addTransaction(
+                buildTestAddTransactionRequest(), bankAccountId, "test@email.com");
+        var request = new AddTransactionRequest(
+                "updated", "updated", new BigDecimal("200.20"),
+                TransactionType.EXPENSE, Instant.parse("2026-03-01T10:00:00Z")
+        );
+
+        mockMvc.perform(put(TRANSACTIONS_URI + "/" + existingTransaction.id())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(existingTransaction.id()))
+                .andExpect(jsonPath("$.description").value(request.description()))
+                .andExpect(jsonPath("$.amount").value(request.amount().doubleValue()))
+                .andExpect(jsonPath("$.type").value(request.type().name()));
+
+        assertEquals(
+                new BigDecimal("799.90"),
+                bankAccountRepository.findById(bankAccountId).orElseThrow().getBalance()
+        );
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void deleteTransaction_withExistingTransaction_returnsNoContentAndUpdatesBalance() throws Exception {
+        var existingTransaction = transactionService.addTransaction(
+                buildTestAddTransactionRequest(), bankAccountId, "test@email.com");
+
+        mockMvc.perform(delete(TRANSACTIONS_URI + "/" + existingTransaction.id())
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        assertTrue(transactionRepository.findById(existingTransaction.id()).isEmpty());
+        assertEquals(
+                new BigDecimal("1000.10"),
+                bankAccountRepository.findById(bankAccountId).orElseThrow().getBalance()
+        );
+    }
+
+    @Test
+    @WithMockUser(username = "other.user@email.com")
+    void updateTransaction_withTransactionThatBelongsToAnotherUser_returnsNotFound() throws Exception {
+        saveUser("other.user@email.com");
+        var existingTransaction = transactionService.addTransaction(
+                buildTestAddTransactionRequest(), bankAccountId, "test@email.com");
+
+        mockMvc.perform(put(TRANSACTIONS_URI + "/" + existingTransaction.id())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(buildTestAddTransactionRequest())))
+                .andExpect(status().isNotFound());
     }
 
     private User saveUser(String email) {

@@ -3,6 +3,7 @@ package com.enelrith.execonomy.finance.account;
 import com.enelrith.execonomy.common.exception.AlreadyExistsException;
 import com.enelrith.execonomy.common.exception.NotFoundException;
 import com.enelrith.execonomy.finance.account.dto.CreateBankAccountRequest;
+import com.enelrith.execonomy.finance.account.dto.UpdateBankAccountRequest;
 import com.enelrith.execonomy.user.User;
 import com.enelrith.execonomy.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -85,39 +87,74 @@ class BankAccountServiceTest {
         var user = buildTestUser();
         var bankAccount = new BankAccount("test", new BigDecimal("1000.10"), CurrencyCode.USD, user);
 
-        when(userRepository.existsByEmail(userEmail)).thenReturn(true);
         when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)).thenReturn(Optional.of(bankAccount));
 
         var bankAccountDto = bankAccountService.getBankAccount(bankAccountId, userEmail);
 
         assertNotNull(bankAccountDto);
 
-        verify(userRepository, times(1)).existsByEmail(userEmail);
         verify(bankAccountRepository, times(1)).findByIdAndUser_Email(bankAccountId, userEmail);
     }
 
     @Test
-    void getBankAccount_withExistingBankAccountAndMissingUser_throwsNotFoundException() {
+    void getBankAccount_withMissingBankAccount_throwsNotFoundException() {
         Long bankAccountId = 1L;
         var userEmail = "test@email.com";
 
-        when(userRepository.existsByEmail(userEmail)).thenReturn(false);
+        when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> bankAccountService.getBankAccount(bankAccountId, userEmail));
     }
 
     @Test
-    void getBankAccount_withBankAccountAndExistingUser_throwsAlreadyExistsException() {
+    void updateBankAccount_withValidRequest_returnsBankAccountDto() {
         Long bankAccountId = 1L;
         var userEmail = "test@email.com";
+        var request = new UpdateBankAccountRequest("updated");
+        var bankAccount = new BankAccount("test", new BigDecimal("1000.10"), CurrencyCode.EUR, buildTestUser());
 
-        when(userRepository.existsByEmail(userEmail)).thenReturn(true);
-        when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail)).thenReturn(Optional.empty());
+        when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail))
+                .thenReturn(Optional.of(bankAccount));
+        when(bankAccountRepository.existsByNameIgnoreCaseAndUser_EmailAndIdNot(
+                request.name(), userEmail, bankAccountId)).thenReturn(false);
 
-        assertThrows(NotFoundException.class,
-                () -> bankAccountService.getBankAccount(bankAccountId, userEmail)
+        var bankAccountDto = bankAccountService.updateBankAccount(bankAccountId, request, userEmail);
+
+        assertNotNull(bankAccountDto);
+        assertEquals(request.name(), bankAccount.getName());
+    }
+
+    @Test
+    void updateBankAccount_withExistingName_throwsAlreadyExistsException() {
+        Long bankAccountId = 1L;
+        var userEmail = "test@email.com";
+        var request = new UpdateBankAccountRequest("existing");
+        var bankAccount = new BankAccount("test", new BigDecimal("1000.10"), CurrencyCode.EUR, buildTestUser());
+
+        when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail))
+                .thenReturn(Optional.of(bankAccount));
+        when(bankAccountRepository.existsByNameIgnoreCaseAndUser_EmailAndIdNot(
+                request.name(), userEmail, bankAccountId)).thenReturn(true);
+
+        assertThrows(
+                AlreadyExistsException.class,
+                () -> bankAccountService.updateBankAccount(bankAccountId, request, userEmail)
         );
+    }
+
+    @Test
+    void archiveBankAccount_withExistingBankAccount_setsDeletedAt() {
+        Long bankAccountId = 1L;
+        var userEmail = "test@email.com";
+        var bankAccount = new BankAccount("test", new BigDecimal("1000.10"), CurrencyCode.EUR, buildTestUser());
+
+        when(bankAccountRepository.findByIdAndUser_Email(bankAccountId, userEmail))
+                .thenReturn(Optional.of(bankAccount));
+
+        bankAccountService.archiveBankAccount(bankAccountId, userEmail);
+
+        assertNotNull(bankAccount.getDeletedAt());
     }
 
     private User buildTestUser() {

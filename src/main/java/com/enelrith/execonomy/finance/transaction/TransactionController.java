@@ -47,4 +47,21 @@ public class TransactionController {
 
         return ResponseEntity.ok(transactionDtosPage);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionDto> updateTransaction(@PathVariable Long id,
+                                                            @Valid @RequestBody AddTransactionRequest request,
+                                                            @AuthenticationPrincipal UserDetails user) {
+        var transactionDto = transactionService.updateTransaction(id, request, user.getUsername());
+
+        return ResponseEntity.ok(transactionDto);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTransaction(@PathVariable Long id,
+                                                  @AuthenticationPrincipal UserDetails user) {
+        transactionService.deleteTransaction(id, user.getUsername());
+
+        return ResponseEntity.noContent().build();
+    }
 }
