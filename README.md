@@ -1,10 +1,11 @@
 # Execonomy Backend
 
-Execonomy Backend is the Spring Boot API for the Execonomy application. It provides user registration, session-based authentication, CSRF protection, and bank account management backed by PostgreSQL.
+Execonomy Backend is the Spring Boot API for a personal finance tracker. It provides session-based authentication, bank accounts, categorized transactions, monthly budgets, and account-level spending statistics backed by PostgreSQL.
 
 ## Table of contents
 
 - [Technology](#technology)
+- [MVP features](#mvp-features)
 - [Prerequisites](#prerequisites)
 - [Build the project](#build-the-project)
 - [Run the application locally](#run-the-application-locally)
@@ -30,6 +31,19 @@ The backend uses:
 - Flyway
 - springdoc OpenAPI
 - JUnit and Testcontainers
+
+## MVP features
+
+- User registration and session-based login with CSRF protection
+- Multiple currency-specific bank accounts per user
+- Account rename and soft archive
+- Paginated income and expense transactions with create, update, and delete operations
+- Transaction categories for useful spending breakdowns
+- Per-account monthly category budgets
+- Monthly income, expenses, net cash flow, category spending, and budget progress
+- Ownership checks that return `404 Not Found` instead of exposing another user's resources
+
+The API deliberately keeps balances and analytics within one bank account. It does not combine different currencies into a misleading portfolio total.
 
 ## Prerequisites
 
@@ -179,6 +193,17 @@ After the application starts, the documentation is available at:
 - OpenAPI JSON: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
 
 Most endpoints require an authenticated HTTP session. State-changing requests also require the CSRF token issued by `GET /api/auth/csrf`.
+
+The primary finance endpoints are:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `/api/bank-accounts` | Create and list accounts |
+| `/api/bank-accounts/{id}` | Read, rename, or archive an account |
+| `/api/transactions/bank-accounts/{id}` | Create or page through account transactions |
+| `/api/transactions/{id}` | Update or delete a transaction |
+| `/api/bank-accounts/{id}/budgets` | Read or set monthly category budgets |
+| `/api/bank-accounts/{id}/statistics` | Read the monthly account dashboard |
 
 ## Configuration
 
