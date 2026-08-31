@@ -69,6 +69,7 @@ public class TransactionService {
         transaction.setCounterparty(request.counterparty());
         transaction.setAmount(request.amount());
         transaction.setType(request.type());
+        transaction.setCategory(request.category());
         transaction.setOccurredAt(request.occurredAt());
         bankAccount.setBalance(getNewBalance(request.amount(), request.type(), balanceWithoutOldTransaction));
 

@@ -12,7 +12,7 @@ public class TransactionMapper {
         if (request == null || bankAccount == null) return null;
 
         return new Transaction(request.description(), request.counterparty(),
-                request.amount(), request.type(), request.occurredAt(), bankAccount
+                request.amount(), request.type(), request.category(), request.occurredAt(), bankAccount
         );
     }
 
@@ -20,7 +20,7 @@ public class TransactionMapper {
         if (transaction == null) return null;
 
         return new TransactionDto(transaction.getId(), transaction.getDescription(), transaction.getCounterparty(),
-                transaction.getAmount(), transaction.getType(), transaction.getOccurredAt()
+                transaction.getAmount(), transaction.getType(), transaction.getCategory(), transaction.getOccurredAt()
         );
     }
 }

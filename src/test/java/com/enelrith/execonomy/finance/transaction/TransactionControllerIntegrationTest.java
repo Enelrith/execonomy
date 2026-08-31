@@ -89,6 +89,7 @@ class TransactionControllerIntegrationTest {
                 .andExpect(jsonPath("$.counterparty").value(request.counterparty()))
                 .andExpect(jsonPath("$.amount").value("1000.1"))
                 .andExpect(jsonPath("$.type").value(request.type().name()))
+                .andExpect(jsonPath("$.category").value(request.category().name()))
                 .andExpect(jsonPath("$.occurredAt").value(request.occurredAt().toString()));
     }
 
@@ -149,6 +150,7 @@ class TransactionControllerIntegrationTest {
                 .andExpect(jsonPath("$.content[0].counterparty").value(newerTransaction.getCounterparty()))
                 .andExpect(jsonPath("$.content[0].amount").value(newerTransaction.getAmount().doubleValue()))
                 .andExpect(jsonPath("$.content[0].type").value(newerTransaction.getType().name()))
+                .andExpect(jsonPath("$.content[0].category").value(newerTransaction.getCategory().name()))
                 .andExpect(jsonPath("$.content[0].occurredAt").value(newerTransaction.getOccurredAt().toString()))
                 .andExpect(jsonPath("$.page.size").value(1))
                 .andExpect(jsonPath("$.page.number").value(0))

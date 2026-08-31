@@ -15,10 +15,17 @@ public class Transaction extends BaseEntity {
 
     public Transaction(String description, String counterparty, BigDecimal amount,
                        TransactionType type, Instant occurredAt, BankAccount bankAccount) {
+        this(description, counterparty, amount, type, TransactionCategory.OTHER, occurredAt, bankAccount);
+    }
+
+    public Transaction(String description, String counterparty, BigDecimal amount,
+                       TransactionType type, TransactionCategory category,
+                       Instant occurredAt, BankAccount bankAccount) {
         this.description = description;
         this.counterparty = counterparty;
         this.amount = amount;
         this.type = type;
+        this.category = category;
         this.occurredAt = occurredAt;
         this.bankAccount = bankAccount;
     }
@@ -35,6 +42,10 @@ public class Transaction extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TransactionType type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private TransactionCategory category;
 
     @Column(nullable = false)
     private Instant occurredAt;
@@ -73,6 +84,14 @@ public class Transaction extends BaseEntity {
 
     public void setType(TransactionType type) {
         this.type = type;
+    }
+
+    public TransactionCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(TransactionCategory category) {
+        this.category = category;
     }
 
     public Instant getOccurredAt() {

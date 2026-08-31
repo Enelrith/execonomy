@@ -1,6 +1,7 @@
 package com.enelrith.execonomy.finance.transaction.dto;
 
 import com.enelrith.execonomy.finance.transaction.TransactionType;
+import com.enelrith.execonomy.finance.transaction.TransactionCategory;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -18,8 +19,15 @@ public record AddTransactionRequest(
         BigDecimal amount,
         @NotNull(message = "{transaction.type.notNull}")
         TransactionType type,
+        @NotNull(message = "{transaction.category.notNull}")
+        TransactionCategory category,
         @NotNull(message = "{transaction.occurredAt.notNull}")
         Instant occurredAt) {
+  public AddTransactionRequest(String description, String counterparty, BigDecimal amount,
+                               TransactionType type, Instant occurredAt) {
+    this(description, counterparty, amount, type, TransactionCategory.OTHER, occurredAt);
+  }
+
   public AddTransactionRequest {
     description = description != null ? description.strip() : null;
     counterparty = counterparty != null ? counterparty.strip() : null;
