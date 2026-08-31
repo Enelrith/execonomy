@@ -45,7 +45,7 @@ public class OpenApiConfig {
 
                         loginSchema.setRequired(List.of(emailLabel, passwordLabel));
 
-                        openApi.path("/api/auth", new PathItem().post(new Operation()
+                        openApi.path("/api/auth/login", new PathItem().post(new Operation()
                                 .addTagsItem("Authentication")
                                 .summary("Authenticates the user using email and password credentials and creates an HTTP session")
                                 .requestBody(new RequestBody()

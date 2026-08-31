@@ -1,6 +1,9 @@
 package com.enelrith.execonomy.finance.statistics;
 
 import com.enelrith.execonomy.finance.statistics.dto.MonthlyStatisticsDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -15,6 +18,7 @@ import java.time.YearMonth;
 @RestController
 @Validated
 @RequestMapping("/api/bank-accounts/{bankAccountId}/statistics")
+@Tag(name = "Statistics")
 public class StatisticsController {
     private final StatisticsService statisticsService;
 
@@ -22,6 +26,11 @@ public class StatisticsController {
         this.statisticsService = statisticsService;
     }
 
+    @Operation(description = "Calculates monthly statistics for a bank account belonging to the authenticated user")
+    @ApiResponse(responseCode = "200", description = "Monthly statistics calculated")
+    @ApiResponse(responseCode = "400", description = "Invalid month or timezone parameter")
+    @ApiResponse(responseCode = "401", description = "The user is not authenticated")
+    @ApiResponse(responseCode = "404", description = "Bank account not found")
     @GetMapping
     public ResponseEntity<MonthlyStatisticsDto> getMonthlyStatistics(
             @PathVariable Long bankAccountId,
