@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "users")
@@ -14,7 +15,7 @@ public class User extends BaseEntity {
     protected User() {}
 
     public User(String email, String passwordHash, String firstName, String lastName) {
-        this.email = email;
+        this.email = normalizeEmail(email);
         this.passwordHash = passwordHash;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -44,7 +45,7 @@ public class User extends BaseEntity {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = normalizeEmail(email);
     }
 
     public String getPasswordHash() {
@@ -85,5 +86,9 @@ public class User extends BaseEntity {
 
     public void setDeletedAt(Instant deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    private String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

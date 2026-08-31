@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,12 +33,13 @@ public class StatisticsService {
         this.bankAccountRepository = bankAccountRepository;
     }
 
-    public MonthlyStatisticsDto getMonthlyStatistics(Long bankAccountId, YearMonth month, String userEmail) {
+    public MonthlyStatisticsDto getMonthlyStatistics(Long bankAccountId, YearMonth month,
+                                                     ZoneId timezone, String userEmail) {
         if (!bankAccountRepository.existsByIdAndUser_Email(bankAccountId, userEmail))
             throw new NotFoundException("Bank account not found");
 
-        var start = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-        var end = month.plusMonths(1).atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        var start = month.atDay(1).atStartOfDay(timezone).toInstant();
+        var end = month.plusMonths(1).atDay(1).atStartOfDay(timezone).toInstant();
         var income = transactionRepository.sumAmountByBankAccountAndTypeBetween(
                 bankAccountId, TransactionType.INCOME, start, end);
         var expenses = transactionRepository.sumAmountByBankAccountAndTypeBetween(

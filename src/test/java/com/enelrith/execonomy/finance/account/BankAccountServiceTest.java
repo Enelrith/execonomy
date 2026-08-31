@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -77,6 +78,23 @@ class BankAccountServiceTest {
         var userEmail = user.getEmail();
         assertThrows(AlreadyExistsException.class,
                 () -> bankAccountService.createBankAccount(request, userEmail)
+        );
+    }
+
+    @Test
+    void createBankAccount_whenNameIsInsertedConcurrently_throwsAlreadyExistsException() {
+        var user = buildTestUser();
+        var request = buildTestCreateBankAccountRequest();
+
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(bankAccountRepository.existsByNameIgnoreCaseAndUser_Email(request.name(), user.getEmail()))
+                .thenReturn(false);
+        when(bankAccountRepository.saveAndFlush(any(BankAccount.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate account name"));
+
+        assertThrows(
+                AlreadyExistsException.class,
+                () -> bankAccountService.createBankAccount(request, user.getEmail())
         );
     }
 

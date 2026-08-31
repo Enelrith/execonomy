@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -52,6 +53,18 @@ class UserServiceTest {
         assertThrows(AlreadyExistsException.class, () -> userService.createUser(request));
 
         verify(userRepository, times(1)).existsByEmail(request.email());
+    }
+
+    @Test
+    void createUser_whenEmailIsInsertedConcurrently_throwsAlreadyExistsException() {
+        var request = buildTestCreateUserRequest();
+
+        when(userRepository.existsByEmail(request.email())).thenReturn(false);
+        when(passwordEncoder.encode(request.rawPassword())).thenReturn("hashedPassword");
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate email"));
+
+        assertThrows(AlreadyExistsException.class, () -> userService.createUser(request));
     }
 
     private CreateUserRequest buildTestCreateUserRequest() {

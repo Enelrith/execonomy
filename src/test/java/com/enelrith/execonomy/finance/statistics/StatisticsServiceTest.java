@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,7 +53,7 @@ class StatisticsServiceTest {
                 1L, YearMonth.of(2026, 8).atDay(1))).thenReturn(List.of(budget));
 
         var statistics = statisticsService.getMonthlyStatistics(
-                1L, YearMonth.of(2026, 8), "test@email.com");
+                1L, YearMonth.of(2026, 8), ZoneOffset.UTC, "test@email.com");
 
         assertEquals(new BigDecimal("1880.00"), statistics.net());
         assertEquals(new BigDecimal("180.00"), statistics.categories().getFirst().remaining());
@@ -63,7 +64,7 @@ class StatisticsServiceTest {
         when(bankAccountRepository.existsByIdAndUser_Email(1L, "test@email.com")).thenReturn(false);
 
         assertThrows(NotFoundException.class, () -> statisticsService.getMonthlyStatistics(
-                1L, YearMonth.of(2026, 8), "test@email.com"));
+                1L, YearMonth.of(2026, 8), ZoneOffset.UTC, "test@email.com"));
 
         verifyNoInteractions(transactionRepository, budgetRepository);
     }

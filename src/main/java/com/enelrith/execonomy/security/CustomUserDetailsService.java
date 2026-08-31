@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 @Service
 @NullMarked
 public class CustomUserDetailsService implements UserDetailsService {
@@ -19,7 +21,9 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        var user = userRepository.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("This email already exists"));
+        var normalizedEmail = email.strip().toLowerCase(Locale.ROOT);
+        var user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new UsernameNotFoundException("Invalid email or password"));
         return User.builder()
                 .username(user.getEmail())
                 .password(user.getPasswordHash())

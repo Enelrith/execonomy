@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.util.Locale;
+
 public record CreateUserRequest(
         @Size(message = "{user.email.size}", max = 256)
         @Email(message = "{user.email.email}")
@@ -18,4 +20,9 @@ public record CreateUserRequest(
         @Size(message = "{user.lastName.size}", max = 255)
         @NotBlank(message = "{user.lastName.notBlank}")
         String lastName) {
+    public CreateUserRequest {
+        email = email != null ? email.strip().toLowerCase(Locale.ROOT) : null;
+        firstName = firstName != null ? firstName.strip() : null;
+        lastName = lastName != null ? lastName.strip() : null;
+    }
 }

@@ -8,6 +8,7 @@ import com.enelrith.execonomy.finance.account.dto.UpdateBankAccountRequest;
 import com.enelrith.execonomy.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +36,12 @@ public class BankAccountService {
         }
 
         var bankAccount = BankAccountMapper.toEntity(request, user);
-        var savedBankAccount = bankAccountRepository.saveAndFlush(bankAccount);
+        BankAccount savedBankAccount;
+        try {
+            savedBankAccount = bankAccountRepository.saveAndFlush(bankAccount);
+        } catch (DataIntegrityViolationException exception) {
+            throw new AlreadyExistsException("You already have an account with this name");
+        }
 
         log.info("Created bank account with id: {}", savedBankAccount.getId());
 
@@ -65,6 +71,11 @@ public class BankAccountService {
         }
 
         bankAccount.setName(request.name());
+        try {
+            bankAccountRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new AlreadyExistsException("You already have an account with this name");
+        }
 
         log.info("Updated bank account with id: {}", bankAccountId);
 

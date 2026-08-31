@@ -66,6 +66,17 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void login_withEmailCaseAndWhitespaceDifferences_returnsNoContent() throws Exception {
+        mockMvc.perform(post(LOGIN_URI)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("email", " TEST@EMAIL.COM ")
+                        .formField("password", "123456789012"))
+                .andExpect(status().isNoContent())
+                .andExpect(authenticated().withUsername("test@email.com"));
+    }
+
+    @Test
     void login_withInvalidCredentials_returnsUnauthorized() throws Exception {
         var email = "invalid@email.com";
         var password = "123456789012";

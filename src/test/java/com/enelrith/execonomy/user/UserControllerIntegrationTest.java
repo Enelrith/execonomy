@@ -61,7 +61,7 @@ class UserControllerIntegrationTest {
     @Test
     void createUser_withExistingEmail_returnsConflict() throws Exception {
         var request1 = new CreateUserRequest("test@email.com", "123456789012", "first first name", "first last name");
-        var request2 = new CreateUserRequest("test@email.com", "123456789011", "second first name", "second last name");
+        var request2 = new CreateUserRequest(" TEST@EMAIL.COM ", "123456789011", "second first name", "second last name");
 
         mockMvc.perform(post(CREATE_USER_URI)
                         .with(csrf())

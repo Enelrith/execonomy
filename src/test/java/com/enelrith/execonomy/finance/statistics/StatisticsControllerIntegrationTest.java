@@ -100,6 +100,43 @@ class StatisticsControllerIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "test@email.com")
+    void getMonthlyStatistics_withTimezone_usesLocalMonthBoundaries() throws Exception {
+        saveTransaction("Local August purchase", new BigDecimal("50.00"), TransactionType.EXPENSE,
+                TransactionCategory.FOOD, "2026-07-31T21:30:00Z");
+
+        mockMvc.perform(get(getStatisticsUri())
+                        .param("month", "2026-08")
+                        .param("timezone", "Europe/Athens"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expenses").value(50.0));
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void getMonthlyStatistics_acrossDaylightSavingChange_usesEachBoundaryOffset() throws Exception {
+        saveTransaction("Local March purchase", new BigDecimal("50.00"), TransactionType.EXPENSE,
+                TransactionCategory.FOOD, "2026-02-28T22:30:00Z");
+        saveTransaction("Local April purchase", new BigDecimal("70.00"), TransactionType.EXPENSE,
+                TransactionCategory.FOOD, "2026-03-31T21:30:00Z");
+
+        mockMvc.perform(get(getStatisticsUri())
+                        .param("month", "2026-03")
+                        .param("timezone", "Europe/Athens"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expenses").value(50.0));
+    }
+
+    @Test
+    @WithMockUser(username = "test@email.com")
+    void getMonthlyStatistics_withInvalidTimezone_returnsBadRequest() throws Exception {
+        mockMvc.perform(get(getStatisticsUri())
+                        .param("month", "2026-08")
+                        .param("timezone", "Not/A_Timezone"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @WithMockUser(username = "other.user@email.com")
     void getMonthlyStatistics_withBankAccountThatBelongsToAnotherUser_returnsNotFound() throws Exception {
         saveUser("other.user@email.com");

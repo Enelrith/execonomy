@@ -9,7 +9,8 @@ class UserMapperTest {
 
     @Test
     void toEntity_fromCreateUserRequest_returnsUser() {
-        var request = new CreateUserRequest("test@email.com", "123456789012", "first name", "last name");
+        var request = new CreateUserRequest(
+                " TEST@EMAIL.COM ", "123456789012", " first name ", " last name ");
 
         var user = UserMapper.toEntity(request, "hashedPassword");
 
@@ -17,6 +18,8 @@ class UserMapperTest {
         assertEquals("hashedPassword", user.getPasswordHash());
         assertEquals(request.firstName(), user.getFirstName());
         assertEquals(request.lastName(), user.getLastName());
+        assertEquals("test@email.com", user.getEmail());
+        assertEquals("first name", user.getFirstName());
     }
 
     @Test
