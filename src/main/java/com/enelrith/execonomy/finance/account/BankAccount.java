@@ -38,7 +38,6 @@ public class BankAccount extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
-
     public String getName() {
         return name;
     }

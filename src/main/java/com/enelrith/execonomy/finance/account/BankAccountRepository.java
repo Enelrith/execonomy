@@ -11,4 +11,5 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
     List<BankAccount> findAllByUser_EmailOrderByUpdatedAtDesc(String userEmail);
 
     boolean existsByNameIgnoreCaseAndUser_Email(String name, String userEmail);
+    boolean existsByIdAndUser_Email(Long id, String userEmail);
 }
